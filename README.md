@@ -42,7 +42,7 @@ Tool ini menyatukan semuanya ke dalam satu antarmuka GUI (mendukung **Bahasa Ind
 - **Pengelola Script Cerita (`main.csv` ↔ `main.snr`):** Ekspor `main.snr` ke `main.csv` dan gabungkan kembali bersama Section 72.
 - **UI Texture Manager (`.txa`):** Ekstrak, lihat preview gambar PNG dengan latar transparan, dan repack kembali arsip `.txa` (`eventmode.txa`, `title.txa`, `config.txa`, dll.).
 - **ExeFS Patcher (`main` NSO ↔ ELF):** Scan & edit teks UI hardcoded (seperti `達成率:` → `Progres:`) dengan indikator batas byte UTF-8 real-time + konversi otomatis ke format `NSO0` Nintendo Switch.
-- **1-Click Build Patch:** Menghasilkan `output_mod/romfs/patch.rom` (`Rom2V1_0` / `dc4`) dan `output_mod/exefs/main` siap salin ke Switch atau Emulator.
+- **1-Click Build Patch:** Menghasilkan `output_mod/romfs/patch.rom` (`ROM2` / `dc4`) dan `output_mod/exefs/main` siap salin ke Switch atau Emulator.
 - **Path Portabel (Aman di PC Lain):** Saat dibuka di PC/laptop berbeda, konfigurasi path otomatis mendeteksi folder kerja saat ini, folder `tools/`, `%APPDATA%\eden\dump\0100D8500EE14000\romfs`, atau bisa diatur lewat tombol **Deteksi Otomatis Path** & **Pilih...** di tab **Pengaturan Path**.
 
 ---
@@ -116,6 +116,26 @@ Tool ini menyatukan semuanya ke dalam satu antarmuka GUI (mendukung **Bahasa Ind
 
 ---
 
+## Kelola `patch.rom`: Ekstrak, Sisipkan / Timpa File, & Repack Rapi
+
+Jika Anda sudah punya file `patch.rom` jadi (misalnya berisi video `movie/` Opening Indonesia + `.txa` UI) dan hanya ingin **mengekstrak**, **menyisipkan / menimpa** file tertentu (seperti `main.snr` atau `bgmmode.txa` baru), lalu **mengepack ulang** tanpa merusak isinya:
+
+1. Buka tab **Kelola patch.rom (Extract/Sisip)**.
+2. Pilih `Source .rom:` (arahkan ke `patch.rom` Anda) → klik **Ekstrak patch.rom -> Workspace**. Seluruh isi dan subfoldernya akan dibongkar rapi ke `work/patch_workspace/`.
+3. Untuk menyisipkan / menimpa file:
+   - Klik **Sisipkan Hasil Build (work/)** untuk otomatis menimpa `main.snr` & `*.txa` hasil terjemahan terbaru Anda ke posisi path yang sesuai di `patch_workspace/`.
+   - Atau klik **Sisipkan / Timpa File...** untuk memilih file eksternal apa saja (mis. `movie/...`, `picture/...`, `eventmode.txa`). Tool otomatis mendeteksi path relatif yang sama di dalam `patch_workspace/` (atau Anda bisa mengetik path tujuannya).
+4. Klik **Bersihkan File Sampah** jika ada file sementara (`.bak`, `.csv`, `Thumbs.db`), lalu klik **Repack Workspace -> patch.rom**.
+
+### Aturan Penting Agar Struktur `patch.rom` Tidak Rusak / Rapi
+- **Jangan membungkus folder root:** Di dalam folder yang di-repack (`patch_workspace/`), file seperti `main.snr`, `eventmode.txa`, `bgmmode.txa`, dan folder `movie/` harus berada **langsung di root** (`patch_workspace/main.snr`), bukan `patch_workspace/patch_extracted/main.snr`.
+- **Wajib pakai versi ROM `dc4` (`ROM2`):** D.C.4 Switch memakai container `ROM2` (`--rom-version dc4`, menghasilkan `Rom2V1_1`; atau `rom2-v1-0` untuk varian `Rom2V1_0`). Jangan memakai `rom1-v2-1` milik PS Vita. Tab Kelola `patch.rom` dan Build Patch sudah menguncinya ke `dc4`.
+- **Samakan persis nama file & subfolder dengan `data.rom`:** Karena `patch.rom` bertindak sebagai *overlay* di atas `data.rom`, nama file dan huruf besar/kecilnya (`main.snr`, `movie/...`, `bgmmode.txa`) harus persis sama agar game menimpa aset aslinya.
+- **Jangan sertakan file non-game / folder ekstrak mentah:** Pastikan tidak ada folder `*_txa_out/`, `*.csv`, atau `.bak` tertinggal di `patch_workspace/` sebelum klik Repack.
+- **Isi `patch.rom` cukup file yang diubah saja:** Anda tidak perlu memasukkan seluruh file `data.rom` (3,6 GB) ke dalam `patch.rom`.
+
+---
+
 ## Cara Memasang Patch ke Nintendo Switch & Emulator
 
 ### A. Nintendo Switch (Atmosphère / CFW)
@@ -164,6 +184,12 @@ python main.py build-snr --story-csv ../data_extracted/main.csv --scenario-csv w
 
 # Pack patch.rom mod
 python main.py pack-patch --txa eventmode bgmmode title
+
+# Ekstrak, sisipkan file, cek info, dan repack patch.rom yang sudah ada
+python main.py extract-rom --rom path/to/patch.rom --out-dir work/patch_workspace
+python main.py inject-rom --workspace work/patch_workspace --file work/main.snr
+python main.py pack-dir --workspace work/patch_workspace --out output_mod/romfs/patch.rom
+python main.py rom-info --rom output_mod/romfs/patch.rom
 ```
 
 ---

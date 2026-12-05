@@ -12,6 +12,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "tab_story": "Script Cerita (SNR/CSV)",
         "tab_txa": "Tekstur UI (.txa)",
         "tab_exefs": "ExeFS (main ELF/NSO)",
+        "tab_rom_mgr": "Kelola patch.rom (Extract/Sisip)",
         "tab_builder": "Build Patch (ROM & Mod)",
 
         "btn_browse": "Pilih...",
@@ -34,6 +35,13 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "btn_exefs_build": "Patch ELF & Build exefs/main",
         "btn_build_all": "Build patch.rom + Mod Output",
         "btn_refresh": "Refresh",
+        "btn_rom_extract": "Ekstrak patch.rom -> Workspace",
+        "btn_rom_info": "Cek Info ROM",
+        "btn_rom_inject": "Sisipkan / Timpa File...",
+        "btn_rom_inject_work": "Sisipkan Hasil Build (work/)",
+        "btn_rom_clean": "Bersihkan File Sampah",
+        "btn_rom_delete": "Hapus Terpilih",
+        "btn_rom_repack": "Repack Workspace -> patch.rom",
 
         "lbl_search": "Cari:",
         "lbl_font": "Font:",
@@ -65,8 +73,15 @@ STRINGS: Dict[str, Dict[str, str]] = {
         ),
         "lbl_builder_info": (
             "Gabungkan semua hasil terjemahan (main.snr + file .txa terpilih) menjadi romfs/patch.rom "
-            "menggunakan format Rom2V1_0 (dc4) agar siap dipasang di emulator Eden / Nintendo Switch."
+            "menggunakan format ROM2 (dc4) agar siap dipasang di emulator Eden / Nintendo Switch."
         ),
+        "lbl_rom_mgr_info": (
+            "Ekstrak file patch.rom yang sudah ada (mis. berisi movie/Opening atau UI lama), sisipkan/timpa "
+            "file baru (main.snr, .txa, movie/, dll.) tanpa merusak struktur foldernya, lalu repack kembali sebagai ROM2 (dc4)."
+        ),
+        "col_relpath": "Path Relatif di Dalam patch.rom",
+        "col_size": "Ukuran",
+        "col_status": "Status",
 
         "col_idx": "#",
         "col_id": "ID",
@@ -100,6 +115,7 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "tab_story": "Story Script (SNR/CSV)",
         "tab_txa": "UI Textures (.txa)",
         "tab_exefs": "ExeFS (main ELF/NSO)",
+        "tab_rom_mgr": "patch.rom Manager (Extract/Merge)",
         "tab_builder": "Patch Builder (ROM & Mod)",
 
         "btn_browse": "Browse...",
@@ -122,6 +138,13 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "btn_exefs_build": "Patch ELF & Build exefs/main",
         "btn_build_all": "Build patch.rom + Mod Output",
         "btn_refresh": "Refresh",
+        "btn_rom_extract": "Extract patch.rom -> Workspace",
+        "btn_rom_info": "Check ROM Info",
+        "btn_rom_inject": "Insert / Overwrite File...",
+        "btn_rom_inject_work": "Merge Built Files (work/)",
+        "btn_rom_clean": "Clean Junk Files",
+        "btn_rom_delete": "Remove Selected",
+        "btn_rom_repack": "Repack Workspace -> patch.rom",
 
         "lbl_search": "Search:",
         "lbl_font": "Font:",
@@ -153,8 +176,15 @@ STRINGS: Dict[str, Dict[str, str]] = {
         ),
         "lbl_builder_info": (
             "Bundle all translated assets (main.snr + selected .txa archives) into romfs/patch.rom "
-            "using Rom2V1_0 (dc4) format ready for Eden emulator / Nintendo Switch LayeredFS."
+            "using ROM2 (dc4) format ready for Eden emulator / Nintendo Switch LayeredFS."
         ),
+        "lbl_rom_mgr_info": (
+            "Extract an existing patch.rom (e.g. containing custom movies/UI), insert or overwrite specific files "
+            "(main.snr, .txa, movie/, etc.) while keeping folder structure intact, and repack cleanly as ROM2 (dc4)."
+        ),
+        "col_relpath": "Relative Path Inside patch.rom",
+        "col_size": "Size",
+        "col_status": "Status",
 
         "col_idx": "#",
         "col_id": "ID",

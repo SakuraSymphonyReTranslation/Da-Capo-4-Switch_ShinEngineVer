@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -56,6 +57,15 @@ from core.exefs_patcher import (
     scan_elf_ui_strings,
 )
 from core.rom_builder import build_snr, run_shin_tl_snr_read, stage_and_pack_patch
+from core.rom_patch_manager import (
+    clean_junk_files,
+    extract_rom_archive,
+    find_matching_rel_path,
+    get_rom_info,
+    inject_file_into_workspace,
+    list_workspace_files,
+    pack_workspace_to_rom,
+)
 from core.snr_header import (
     ScenarioTitleEntry,
     export_scenario_titles_csv,
@@ -155,6 +165,7 @@ class MainWindow(QMainWindow):
         self._build_tab_story()
         self._build_tab_txa()
         self._build_tab_exefs()
+        self._build_tab_rom_mgr()
         self._build_tab_builder()
         self._build_tab_paths()
 
@@ -388,7 +399,90 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(tab, "")
         self.tab_exefs = tab
 
-    # -------------------- TAB 6: Patch Builder --------------------
+    # -------------------- TAB 6: patch.rom Manager --------------------
+    def _build_tab_rom_mgr(self) -> None:
+        tab = QWidget()
+        lay = QVBoxLayout(tab)
+
+        self.lbl_rom_mgr_info = QLabel()
+        self.lbl_rom_mgr_info.setWordWrap(True)
+        lay.addWidget(self.lbl_rom_mgr_info)
+
+        # Source & Output row
+        io_form = QFormLayout()
+        row_src = QHBoxLayout()
+        self.txt_rom_src = QLineEdit()
+        self.btn_rom_src_browse = QPushButton("...")
+        self.btn_rom_src_browse.setFixedWidth(40)
+        self.btn_rom_src_browse.clicked.connect(lambda: self._browse_path(self.txt_rom_src, False))
+        row_src.addWidget(self.txt_rom_src)
+        row_src.addWidget(self.btn_rom_src_browse)
+        io_form.addRow("Source .rom:", row_src)
+
+        row_ws = QHBoxLayout()
+        self.txt_rom_ws = QLineEdit(str(Path(self.cfg.work_dir) / "patch_workspace"))
+        self.btn_rom_ws_browse = QPushButton("...")
+        self.btn_rom_ws_browse.setFixedWidth(40)
+        self.btn_rom_ws_browse.clicked.connect(lambda: self._browse_path(self.txt_rom_ws, True))
+        row_ws.addWidget(self.txt_rom_ws)
+        row_ws.addWidget(self.btn_rom_ws_browse)
+        io_form.addRow("Workspace Dir:", row_ws)
+
+        row_out = QHBoxLayout()
+        self.txt_rom_out = QLineEdit(str(Path(self.cfg.output_mod_dir) / "romfs" / "patch.rom"))
+        self.btn_rom_out_browse = QPushButton("...")
+        self.btn_rom_out_browse.setFixedWidth(40)
+        self.btn_rom_out_browse.clicked.connect(self._browse_rom_save)
+        row_out.addWidget(self.txt_rom_out)
+        row_out.addWidget(self.btn_rom_out_browse)
+        io_form.addRow("Output patch.rom:", row_out)
+        lay.addLayout(io_form)
+
+        ctrl1 = QHBoxLayout()
+        self.btn_rom_extract = QPushButton()
+        self.btn_rom_extract.clicked.connect(self.action_rom_extract)
+        self.btn_rom_info = QPushButton()
+        self.btn_rom_info.clicked.connect(self.action_rom_info)
+        self.btn_rom_inject = QPushButton()
+        self.btn_rom_inject.clicked.connect(self.action_rom_inject_file)
+        self.btn_rom_inject_work = QPushButton()
+        self.btn_rom_inject_work.clicked.connect(self.action_rom_inject_work)
+        for b in (self.btn_rom_extract, self.btn_rom_info, self.btn_rom_inject, self.btn_rom_inject_work):
+            ctrl1.addWidget(b)
+        ctrl1.addStretch()
+        lay.addLayout(ctrl1)
+
+        ctrl2 = QHBoxLayout()
+        self.btn_rom_refresh = QPushButton()
+        self.btn_rom_refresh.clicked.connect(self._refresh_rom_workspace)
+        self.btn_rom_open_ws = QPushButton()
+        self.btn_rom_open_ws.clicked.connect(lambda: self._open_path(Path(self.txt_rom_ws.text().strip())))
+        self.btn_rom_clean = QPushButton()
+        self.btn_rom_clean.clicked.connect(self.action_rom_clean_junk)
+        self.btn_rom_delete = QPushButton()
+        self.btn_rom_delete.clicked.connect(self.action_rom_delete_selected)
+        self.btn_rom_repack = QPushButton()
+        self.btn_rom_repack.setStyleSheet("font-weight: bold;")
+        self.btn_rom_repack.clicked.connect(self.action_rom_repack)
+        for b in (self.btn_rom_refresh, self.btn_rom_open_ws, self.btn_rom_clean, self.btn_rom_delete, self.btn_rom_repack):
+            ctrl2.addWidget(b)
+        ctrl2.addStretch()
+        lay.addLayout(ctrl2)
+
+        self.tbl_rom_ws = QTableWidget(0, 3)
+        self.tbl_rom_ws.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.tbl_rom_ws.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
+        lay.addWidget(self.tbl_rom_ws, 1)
+
+        self.txt_rom_log = QTextEdit()
+        self.txt_rom_log.setReadOnly(True)
+        self.txt_rom_log.setMaximumHeight(160)
+        lay.addWidget(self.txt_rom_log)
+
+        self.tabs.addTab(tab, "")
+        self.tab_rom_mgr = tab
+
+    # -------------------- TAB 7: Patch Builder --------------------
     def _build_tab_builder(self) -> None:
         tab = QWidget()
         lay = QVBoxLayout(tab)
@@ -512,6 +606,7 @@ class MainWindow(QMainWindow):
         self.tabs.setTabText(self.tabs.indexOf(self.tab_story), tr(L, "tab_story"))
         self.tabs.setTabText(self.tabs.indexOf(self.tab_txa), tr(L, "tab_txa"))
         self.tabs.setTabText(self.tabs.indexOf(self.tab_exefs), tr(L, "tab_exefs"))
+        self.tabs.setTabText(self.tabs.indexOf(self.tab_rom_mgr), tr(L, "tab_rom_mgr"))
         self.tabs.setTabText(self.tabs.indexOf(self.tab_builder), tr(L, "tab_builder"))
         self.tabs.setTabText(self.tabs.indexOf(self.tab_paths), tr(L, "tab_paths"))
 
@@ -566,6 +661,20 @@ class MainWindow(QMainWindow):
             tr(L, "col_offset"), tr(L, "col_orig"), tr(L, "col_trans"), tr(L, "col_bytes"), tr(L, "col_note")
         ])
 
+        self.lbl_rom_mgr_info.setText(tr(L, "lbl_rom_mgr_info"))
+        self.btn_rom_extract.setText(tr(L, "btn_rom_extract"))
+        self.btn_rom_info.setText(tr(L, "btn_rom_info"))
+        self.btn_rom_inject.setText(tr(L, "btn_rom_inject"))
+        self.btn_rom_inject_work.setText(tr(L, "btn_rom_inject_work"))
+        self.btn_rom_refresh.setText(tr(L, "btn_refresh"))
+        self.btn_rom_open_ws.setText(tr(L, "btn_open_folder"))
+        self.btn_rom_clean.setText(tr(L, "btn_rom_clean"))
+        self.btn_rom_delete.setText(tr(L, "btn_rom_delete"))
+        self.btn_rom_repack.setText(tr(L, "btn_rom_repack"))
+        self.tbl_rom_ws.setHorizontalHeaderLabels([
+            tr(L, "col_relpath"), tr(L, "col_size"), tr(L, "col_status")
+        ])
+
         self.lbl_builder_info.setText(tr(L, "lbl_builder_info"))
         self.chk_include_snr.setText(tr(L, "chk_include_snr"))
         self.chk_story_csv.setText(tr(L, "chk_story_csv"))
@@ -608,6 +717,7 @@ class MainWindow(QMainWindow):
         elf_path = Path(self.cfg.exefs_dir) / "main.elf"
         if elf_path.exists():
             self.action_exefs_scan()
+        self._refresh_rom_workspace()
 
     def _browse_path(self, edit: QLineEdit, is_dir: bool) -> None:
         if is_dir:
@@ -987,6 +1097,119 @@ class MainWindow(QMainWindow):
         if res:
             self._append_log(res)
         QMessageBox.information(self, tr(self.lang, "msg_done"), f"Built ExeFS:\n{out_nso}")
+
+    # -------------------- patch.rom Manager Actions --------------------
+    def _browse_rom_save(self) -> None:
+        fp, _ = QFileDialog.getSaveFileName(self, "Save patch.rom", self.txt_rom_out.text(), "Shin ROM (*.rom)")
+        if fp:
+            self.txt_rom_out.setText(fp)
+
+    def _refresh_rom_workspace(self) -> None:
+        ws = Path(self.txt_rom_ws.text().strip())
+        items = list_workspace_files(ws)
+        self.tbl_rom_ws.setRowCount(len(items))
+        for r, it in enumerate(items):
+            it_p = QTableWidgetItem(it.rel_path)
+            it_s = QTableWidgetItem(f"{it.size_bytes:,} B")
+            it_w = QTableWidgetItem(it.warning or "OK")
+            for cell in (it_p, it_s, it_w):
+                cell.setFlags(cell.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            if it.warning:
+                it_w.setForeground(QBrush(QColor(210, 120, 20)))
+            else:
+                it_w.setForeground(QBrush(QColor(20, 150, 60)))
+            self.tbl_rom_ws.setItem(r, 0, it_p)
+            self.tbl_rom_ws.setItem(r, 1, it_s)
+            self.tbl_rom_ws.setItem(r, 2, it_w)
+
+    def action_rom_extract(self) -> None:
+        src = Path(self.txt_rom_src.text().strip())
+        ws = Path(self.txt_rom_ws.text().strip())
+        if not src.exists():
+            QMessageBox.warning(self, tr(self.lang, "msg_error"), f"ROM not found: {src}")
+            return
+
+        def job(log):
+            extract_rom_archive(Path(self.cfg.shin_tl_exe), src, ws, clean_first=True, log=lambda m: (log(m), self.txt_rom_log.append(m)))
+            return str(ws)
+
+        self._run_bg(job, on_ok=lambda _: self._refresh_rom_workspace())
+
+    def action_rom_info(self) -> None:
+        src = Path(self.txt_rom_src.text().strip())
+        if not src.exists():
+            QMessageBox.warning(self, tr(self.lang, "msg_error"), f"ROM not found: {src}")
+            return
+        info = get_rom_info(Path(self.cfg.shin_tl_exe), src)
+        self.txt_rom_log.append(info)
+
+    def action_rom_inject_file(self) -> None:
+        ws = Path(self.txt_rom_ws.text().strip())
+        files, _ = QFileDialog.getOpenFileNames(self, "Select File(s) to Insert/Overwrite", self.cfg.work_dir)
+        if not files:
+            return
+        for fp_str in files:
+            src = Path(fp_str)
+            suggested = find_matching_rel_path(ws, src.name)
+            rel, ok = QInputDialog.getText(
+                self,
+                "Target Relative Path",
+                f"Path inside patch.rom for '{src.name}' (e.g. main.snr, bgmmode.txa, movie/op.mp4):",
+                text=suggested,
+            )
+            if not ok or not rel.strip():
+                continue
+            dst = inject_file_into_workspace(ws, src, rel.strip())
+            self.txt_rom_log.append(f"Injected: {src.name} -> {dst.relative_to(ws).as_posix()}")
+        self._refresh_rom_workspace()
+
+    def action_rom_inject_work(self) -> None:
+        ws = Path(self.txt_rom_ws.text().strip())
+        work_dir = Path(self.cfg.work_dir)
+        candidates = []
+        if (work_dir / "main.snr").exists():
+            candidates.append(work_dir / "main.snr")
+        candidates.extend(sorted(work_dir.glob("*.txa")))
+        if not candidates:
+            QMessageBox.information(self, tr(self.lang, "msg_done"), "No built main.snr or *.txa found in work/ yet.")
+            return
+        for src in candidates:
+            dst = inject_file_into_workspace(ws, src)
+            self.txt_rom_log.append(f"Merged built file -> {dst.relative_to(ws).as_posix()}")
+        self._refresh_rom_workspace()
+
+    def action_rom_clean_junk(self) -> None:
+        ws = Path(self.txt_rom_ws.text().strip())
+        removed = clean_junk_files(ws)
+        self.txt_rom_log.append(f"Cleaned {len(removed)} junk file(s): {removed}")
+        self._refresh_rom_workspace()
+
+    def action_rom_delete_selected(self) -> None:
+        ws = Path(self.txt_rom_ws.text().strip())
+        rows = sorted({idx.row() for idx in self.tbl_rom_ws.selectedIndexes()}, reverse=True)
+        for r in rows:
+            rel = self.tbl_rom_ws.item(r, 0).text()
+            target = ws / rel
+            if target.exists():
+                target.unlink()
+                self.txt_rom_log.append(f"Removed: {rel}")
+        self._refresh_rom_workspace()
+
+    def action_rom_repack(self) -> None:
+        ws = Path(self.txt_rom_ws.text().strip())
+        out_rom = Path(self.txt_rom_out.text().strip())
+
+        def job(log):
+            pack_workspace_to_rom(
+                Path(self.cfg.shin_tl_exe),
+                ws,
+                out_rom,
+                rom_version="dc4",
+                log=lambda m: (log(m), self.txt_rom_log.append(m)),
+            )
+            return str(out_rom)
+
+        self._run_bg(job, on_ok=lambda p: QMessageBox.information(self, tr(self.lang, "msg_done"), f"Repacked patch.rom:\n{p}"))
 
     # -------------------- Full Patch Builder --------------------
     def action_build_all(self) -> None:

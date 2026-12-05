@@ -7,6 +7,12 @@ from pathlib import Path
 from core.bgm_sprite import export_bgm_titles_csv, generate_all_bgm_sprites, load_bgm_titles_csv
 from core.config import ProjectConfig
 from core.rom_builder import build_snr, stage_and_pack_patch
+from core.rom_patch_manager import (
+    extract_rom_archive,
+    get_rom_info,
+    inject_file_into_workspace,
+    pack_workspace_to_rom,
+)
 from core.snr_header import export_scenario_titles_csv
 
 
@@ -42,6 +48,22 @@ def main() -> int:
     p_pack = sub.add_parser("pack-patch", help="Build full romfs/patch.rom mod")
     p_pack.add_argument("--txa", nargs="*", default=["eventmode", "bgmmode", "title"])
     p_pack.add_argument("--no-snr", action="store_true")
+
+    p_ext_rom = sub.add_parser("extract-rom", help="Extract an existing patch.rom or data.rom preserving folder structure")
+    p_ext_rom.add_argument("--rom", required=True)
+    p_ext_rom.add_argument("--out-dir", required=True)
+
+    p_inj_rom = sub.add_parser("inject-rom", help="Insert/overwrite file(s) into an extracted patch.rom workspace")
+    p_inj_rom.add_argument("--workspace", required=True)
+    p_inj_rom.add_argument("--file", required=True)
+    p_inj_rom.add_argument("--rel-target", default=None)
+
+    p_pack_dir = sub.add_parser("pack-dir", help="Validate and repack a patch workspace directory into patch.rom (Rom2V1_0 / dc4)")
+    p_pack_dir.add_argument("--workspace", required=True)
+    p_pack_dir.add_argument("--out", required=True)
+
+    p_info = sub.add_parser("rom-info", help="Print ROM header and file count info")
+    p_info.add_argument("--rom", required=True)
 
     args = parser.parse_args()
     cfg = ProjectConfig.load()
@@ -100,6 +122,24 @@ def main() -> int:
             log=print,
         )
         print(f"Built patch.rom: {out_rom}")
+        return 0
+
+    if args.cmd == "extract-rom":
+        extract_rom_archive(Path(cfg.shin_tl_exe), Path(args.rom), Path(args.out_dir), log=print)
+        return 0
+
+    if args.cmd == "inject-rom":
+        dst = inject_file_into_workspace(Path(args.workspace), Path(args.file), args.rel_target)
+        print(f"Injected -> {dst}")
+        return 0
+
+    if args.cmd == "pack-dir":
+        out = pack_workspace_to_rom(Path(cfg.shin_tl_exe), Path(args.workspace), Path(args.out), rom_version="dc4", log=print)
+        print(f"Repacked -> {out}")
+        return 0
+
+    if args.cmd == "rom-info":
+        print(get_rom_info(Path(cfg.shin_tl_exe), Path(args.rom)))
         return 0
 
     return 0

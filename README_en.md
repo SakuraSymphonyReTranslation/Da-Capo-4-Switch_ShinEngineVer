@@ -42,7 +42,7 @@ This toolkit unifies all of them in a single bilingual (**Indonesian / English**
 - **Story Script Manager (`main.csv` ↔ `main.snr`):** Export `main.snr` to `main.csv` and rebuild `main.snr` together with Section 72 & Section 48.
 - **UI Texture Manager (`.txa`):** Extract, preview PNGs with transparency checkerboard, and repack `.txa` archives (`eventmode.txa`, `title.txa`, `config.txa`, etc.) using `ShinDataUtil.exe`.
 - **ExeFS Patcher (`main` NSO ↔ ELF):** Scan & edit hardcoded UTF-8 strings (`達成率:`, save/load prompts, etc.) with real-time byte-budget validation and built-in `NSO0` packing.
-- **1-Click Patch Builder:** Outputs `output_mod/romfs/patch.rom` (`Rom2V1_0` / `dc4`) and `output_mod/exefs/main`.
+- **1-Click Patch Builder:** Outputs `output_mod/romfs/patch.rom` (`ROM2` / `dc4`) and `output_mod/exefs/main`.
 - **Portable Paths (Works on Any PC):** Automatically detects relative folders (`dc4-shin-tool/`, `tools/`, parent `romfs/`, and `%APPDATA%\<emu>\dump\0100D8500EE14000\romfs`), plus an **Auto-Detect Paths** button in **Paths Setup**.
 
 ---
@@ -113,6 +113,26 @@ This toolkit unifies all of them in a single bilingual (**Indonesian / English**
 
 ---
 
+## Managing an Existing `patch.rom`: Extract, Merge/Overwrite & Clean Repack
+
+If you already have a finished `patch.rom` (for example containing translated `movie/` cutscenes + UI `.txa`) and want to **extract**, **insert/overwrite** specific files (`main.snr`, `bgmmode.txa`, etc.), and **repack** without breaking its layout:
+
+1. Open **patch.rom Manager (Extract/Merge)**.
+2. Choose `Source .rom:` (point to your existing `patch.rom`) → click **Extract patch.rom -> Workspace**. All files and subfolders are unpacked cleanly into `work/patch_workspace/`.
+3. To insert or overwrite files:
+   - Click **Merge Built Files (work/)** to overwrite matching `main.snr` / `*.txa` built by this tool while keeping all other files (like `movie/`) untouched.
+   - Or click **Insert / Overwrite File...** to pick any external file (e.g. `movie/...`, `picture/...`, `eventmode.txa`). The tool auto-matches the relative path inside `patch_workspace/` (or lets you specify one).
+4. Click **Clean Junk Files** if needed, then click **Repack Workspace -> patch.rom**.
+
+### Rules to Keep `patch.rom` Structure Clean & Valid
+- **No extra nested root folder:** `main.snr`, `*.txa`, and `movie/` must sit directly at the root of `patch_workspace/` (`patch_workspace/main.snr`), NOT nested inside `patch_workspace/patch_extracted/main.snr`.
+- **Always use `dc4` (`ROM2`):** D.C.4 Switch uses `ROM2` (`--rom-version dc4`, producing `Rom2V1_1`; or `rom2-v1-0` for `Rom2V1_0`). Do not use `rom1-v2-1` (PS Vita). Both the Patch Manager and Patch Builder use `dc4` automatically.
+- **Exact names & paths matching `data.rom`:** Because `patch.rom` overlays `data.rom`, filenames and subfolders must match the original casing and relative path.
+- **Keep workspace free of temp/unpacked folders:** Never leave `*_txa_out/`, `.csv`, `.bak`, or `Thumbs.db` inside `patch_workspace/` before repacking.
+- **Overlay only modified files:** You do not need to pack the entire 3.6 GB `data.rom` into `patch.rom`.
+
+---
+
 ## Installing the Patch on Nintendo Switch & Emulators
 
 ### A. Nintendo Switch (Atmosphère CFW)
@@ -140,6 +160,12 @@ python main.py export-bgm
 python main.py gen-bgm-png --csv work/bgm_titles.csv --out-dir ../data_extracted/bgmmode_txa_out
 python main.py build-snr --story-csv ../data_extracted/main.csv --scenario-csv work/scenario_titles.csv --bgm-csv work/bgm_titles.csv --out work/main.snr
 python main.py pack-patch --txa eventmode bgmmode title
+
+# Extract, insert/overwrite a file, inspect info, and repack an existing patch.rom
+python main.py extract-rom --rom path/to/patch.rom --out-dir work/patch_workspace
+python main.py inject-rom --workspace work/patch_workspace --file work/main.snr
+python main.py pack-dir --workspace work/patch_workspace --out output_mod/romfs/patch.rom
+python main.py rom-info --rom output_mod/romfs/patch.rom
 ```
 
 ---
