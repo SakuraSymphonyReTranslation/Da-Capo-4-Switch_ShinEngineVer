@@ -43,6 +43,7 @@ This toolkit unifies all of them in a single bilingual (**Indonesian / English**
 - **UI Texture Manager (`.txa`):** Extract, preview PNGs with transparency checkerboard, and repack `.txa` archives (`eventmode.txa`, `title.txa`, `config.txa`, etc.) using `ShinDataUtil.exe`.
 - **ExeFS Patcher (`main` NSO ↔ ELF):** Scan & edit hardcoded UTF-8 strings (`達成率:`, save/load prompts, etc.) with real-time byte-budget validation and built-in `NSO0` packing.
 - **1-Click Patch Builder:** Outputs `output_mod/romfs/patch.rom` (`ROM2` / `dc4`) and `output_mod/exefs/main`.
+- **`patch.rom` Manager (Extract / Merge / Repack):** Unpack an existing `patch.rom` (e.g. containing custom `movie/` or `.txa`), insert or overwrite files while keeping folder structure intact, clean junk files, and repack cleanly as `ROM2` (`dc4`). *(See [Managing an Existing `patch.rom`](#managing-an-existing-patchrom-extract-mergeoverwrite--clean-repack)).*
 - **Portable Paths (Works on Any PC):** Automatically detects relative folders (`dc4-shin-tool/`, `tools/`, parent `romfs/`, and `%APPDATA%\<emu>\dump\0100D8500EE14000\romfs`), plus an **Auto-Detect Paths** button in **Paths Setup**.
 
 ---

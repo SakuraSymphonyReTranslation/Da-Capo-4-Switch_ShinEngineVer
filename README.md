@@ -43,6 +43,7 @@ Tool ini menyatukan semuanya ke dalam satu antarmuka GUI (mendukung **Bahasa Ind
 - **UI Texture Manager (`.txa`):** Ekstrak, lihat preview gambar PNG dengan latar transparan, dan repack kembali arsip `.txa` (`eventmode.txa`, `title.txa`, `config.txa`, dll.).
 - **ExeFS Patcher (`main` NSO ↔ ELF):** Scan & edit teks UI hardcoded (seperti `達成率:` → `Progres:`) dengan indikator batas byte UTF-8 real-time + konversi otomatis ke format `NSO0` Nintendo Switch.
 - **1-Click Build Patch:** Menghasilkan `output_mod/romfs/patch.rom` (`ROM2` / `dc4`) dan `output_mod/exefs/main` siap salin ke Switch atau Emulator.
+- **Kelola `patch.rom` (Extract / Sisip / Repack):** Ekstrak `patch.rom` yang sudah ada (mis. berisi `movie/` atau `.txa`), sisipkan/timpa file baru tanpa merusak struktur foldernya, validasi file sampah, lalu repack kembali ke `ROM2` (`dc4`). *(Lihat panduan lengkap di bagian [Kelola `patch.rom`](#kelola-patchrom-ekstrak-sisipkan--timpa-file--repack-rapi)).*
 - **Path Portabel (Aman di PC Lain):** Saat dibuka di PC/laptop berbeda, konfigurasi path otomatis mendeteksi folder kerja saat ini, folder `tools/`, `%APPDATA%\eden\dump\0100D8500EE14000\romfs`, atau bisa diatur lewat tombol **Deteksi Otomatis Path** & **Pilih...** di tab **Pengaturan Path**.
 
 ---
