@@ -39,7 +39,7 @@ This toolkit unifies all of them in a single bilingual (**Indonesian / English**
 
 - **Scenario Mode Title Editor (`main.snr` Section 72):** Edit all 468 Scenario Mode titles via table or CSV. Rebuilds `main.snr` using a patched `shin-tl --header-file` option so all bytecode jump offsets are recalculated safely even when translated titles are longer than the Japanese originals.
 - **BGM Title Editor & Sprite Auto-Generator (`bgmmode.txa`):** Edit track titles (`???` + `001`–`042`), preview **Normal (blue `#006B8D`)** & **Playing (orange `#FFA408`)** capsules live, and auto-generate `title0_normal.png`, `title0_playing.png`, `title1_normal.png`, `title1_playing.png` + repack `bgmmode.txa`.
-- **Story Script Manager (`main.csv` ↔ `main.snr`):** Export `main.snr` to `main.csv` and rebuild `main.snr` together with Section 72 & Section 48.
+- **Story Script Manager (`main.csv` ↔ `main.snr`):** Export `main.snr` to `main.csv` (automatically includes **UTF-8 BOM** so Microsoft Excel opens Japanese/Indonesian text cleanly without mojibake) and rebuild `main.snr` together with Section 72 & Section 48.
 - **UI Texture Manager (`.txa`):** Extract, preview PNGs with transparency checkerboard, and repack `.txa` archives (`eventmode.txa`, `title.txa`, `config.txa`, etc.) using `ShinDataUtil.exe`.
 - **ExeFS Patcher (`main` NSO ↔ ELF):** Scan & edit hardcoded UTF-8 strings (`達成率:`, save/load prompts, etc.) with real-time byte-budget validation and built-in `NSO0` packing.
 - **1-Click Patch Builder:** Outputs `output_mod/romfs/patch.rom` (`ROM2` / `dc4`) and `output_mod/exefs/main`.
@@ -118,11 +118,12 @@ This toolkit unifies all of them in a single bilingual (**Indonesian / English**
 If you already have a finished `patch.rom` (for example containing translated `movie/` cutscenes + UI `.txa`) and want to **extract**, **insert/overwrite** specific files (`main.snr`, `bgmmode.txa`, etc.), and **repack** without breaking its layout:
 
 1. Open **patch.rom Manager (Extract/Merge)**.
-2. Choose `Source .rom:` (point to your existing `patch.rom`) → click **Extract patch.rom -> Workspace**. All files and subfolders are unpacked cleanly into `work/patch_workspace/`.
-3. To insert or overwrite files:
+2. Click **`...`** next to **`Source .rom:`** and select the `.rom` file you want to unpack *(this field starts empty so you explicitly choose a valid `.rom` file; you can also click **Check ROM Info** first to inspect its ROM version and file count)*.
+3. Click **Extract patch.rom -> Workspace**. All files and subfolders are unpacked cleanly into `work/patch_workspace/` and listed in the table.
+4. To insert or overwrite files:
    - Click **Merge Built Files (work/)** to overwrite matching `main.snr` / `*.txa` built by this tool while keeping all other files (like `movie/`) untouched.
    - Or click **Insert / Overwrite File...** to pick any external file (e.g. `movie/...`, `picture/...`, `eventmode.txa`). The tool auto-matches the relative path inside `patch_workspace/` (or lets you specify one).
-4. Click **Clean Junk Files** if needed, then click **Repack Workspace -> patch.rom**.
+5. Use **Remove Selected** or **Clean Junk Files** if needed, then click **Repack Workspace -> patch.rom**.
 
 ### Rules to Keep `patch.rom` Structure Clean & Valid
 - **No extra nested root folder:** `main.snr`, `*.txa`, and `movie/` must sit directly at the root of `patch_workspace/` (`patch_workspace/main.snr`), NOT nested inside `patch_workspace/patch_extracted/main.snr`.

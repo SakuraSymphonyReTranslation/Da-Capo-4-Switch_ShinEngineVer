@@ -39,7 +39,7 @@ Tool ini menyatukan semuanya ke dalam satu antarmuka GUI (mendukung **Bahasa Ind
 
 - **Editor Judul Scenario Mode (`main.snr` Section 72):** Edit 468 judul skenario langsung di tabel atau ekspor/impor CSV. Saat di-build, tool ini memakai patch `--header-file` pada `shin-tl` agar semua *jump offset* bytecode dihitung ulang otomatis tanpa merusak game.
 - **Editor & Auto-Generator Sprite BGM (`bgmmode.txa`):** Cukup ketik terjemahan judul lagu (`???` + track `001`–`042`), lihat *live preview* kapsul **Normal (biru)** & **Playing (oranye)**, lalu klik 1 tombol untuk me-render ulang `title0_normal.png`, `title0_playing.png`, `title1_normal.png`, `title1_playing.png` dan repack `bgmmode.txa`.
-- **Pengelola Script Cerita (`main.csv` ↔ `main.snr`):** Ekspor `main.snr` ke `main.csv` dan gabungkan kembali bersama Section 72.
+- **Pengelola Script Cerita (`main.csv` ↔ `main.snr`):** Ekspor `main.snr` ke `main.csv` (otomatis dilengkapi **UTF-8 BOM** agar tidak berantakan saat dibuka langsung di Microsoft Excel) dan gabungkan kembali bersama Section 72.
 - **UI Texture Manager (`.txa`):** Ekstrak, lihat preview gambar PNG dengan latar transparan, dan repack kembali arsip `.txa` (`eventmode.txa`, `title.txa`, `config.txa`, dll.).
 - **ExeFS Patcher (`main` NSO ↔ ELF):** Scan & edit teks UI hardcoded (seperti `達成率:` → `Progres:`) dengan indikator batas byte UTF-8 real-time + konversi otomatis ke format `NSO0` Nintendo Switch.
 - **1-Click Build Patch:** Menghasilkan `output_mod/romfs/patch.rom` (`ROM2` / `dc4`) dan `output_mod/exefs/main` siap salin ke Switch atau Emulator.
@@ -121,11 +121,12 @@ Tool ini menyatukan semuanya ke dalam satu antarmuka GUI (mendukung **Bahasa Ind
 Jika Anda sudah punya file `patch.rom` jadi (misalnya berisi video `movie/` Opening Indonesia + `.txa` UI) dan hanya ingin **mengekstrak**, **menyisipkan / menimpa** file tertentu (seperti `main.snr` atau `bgmmode.txa` baru), lalu **mengepack ulang** tanpa merusak isinya:
 
 1. Buka tab **Kelola patch.rom (Extract/Sisip)**.
-2. Pilih `Source .rom:` (arahkan ke `patch.rom` Anda) → klik **Ekstrak patch.rom -> Workspace**. Seluruh isi dan subfoldernya akan dibongkar rapi ke `work/patch_workspace/`.
-3. Untuk menyisipkan / menimpa file:
+2. Klik tombol **`...`** di sebelah kanan **`Source .rom:`**, lalu pilih file `patch.rom` (atau `data.rom`) yang ingin dibongkar *(kolom ini sengaja dikosongkan di awal agar tidak salah mengekstrak file; Anda juga bisa klik **Cek Info ROM** untuk melihat jumlah file & versi ROM-nya)*.
+3. Klik **Ekstrak patch.rom -> Workspace**. Seluruh isi dan subfoldernya akan dibongkar rapi ke `work/patch_workspace/` dan langsung tampil di tabel.
+4. Untuk menyisipkan / menimpa file:
    - Klik **Sisipkan Hasil Build (work/)** untuk otomatis menimpa `main.snr` & `*.txa` hasil terjemahan terbaru Anda ke posisi path yang sesuai di `patch_workspace/`.
    - Atau klik **Sisipkan / Timpa File...** untuk memilih file eksternal apa saja (mis. `movie/...`, `picture/...`, `eventmode.txa`). Tool otomatis mendeteksi path relatif yang sama di dalam `patch_workspace/` (atau Anda bisa mengetik path tujuannya).
-4. Klik **Bersihkan File Sampah** jika ada file sementara (`.bak`, `.csv`, `Thumbs.db`), lalu klik **Repack Workspace -> patch.rom**.
+5. Jika ada file yang ingin dibuang, pilih barisnya lalu klik **Hapus Terpilih**, atau klik **Bersihkan File Sampah** jika ada file sementara (`.bak`, `.csv`, `Thumbs.db`), lalu klik **Repack Workspace -> patch.rom**.
 
 ### Aturan Penting Agar Struktur `patch.rom` Tidak Rusak / Rapi
 - **Jangan membungkus folder root:** Di dalam folder yang di-repack (`patch_workspace/`), file seperti `main.snr`, `eventmode.txa`, `bgmmode.txa`, dan folder `movie/` harus berada **langsung di root** (`patch_workspace/main.snr`), bukan `patch_workspace/patch_extracted/main.snr`.
