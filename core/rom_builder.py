@@ -44,6 +44,11 @@ def run_shin_tl_snr_read(
         log(proc.stderr.strip())
     if proc.returncode != 0:
         raise RuntimeError(f"shin-tl snr read failed ({proc.returncode}): {proc.stderr or proc.stdout}")
+    # Ensure UTF-8 BOM so Microsoft Excel opens Japanese/Indonesian CSV without mojibake
+    if out_csv.exists():
+        raw = out_csv.read_bytes()
+        if not raw.startswith(b"\xef\xbb\xbf"):
+            out_csv.write_bytes(b"\xef\xbb\xbf" + raw)
 
 
 def build_snr(
