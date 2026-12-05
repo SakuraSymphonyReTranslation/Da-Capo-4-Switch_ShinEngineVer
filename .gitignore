@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+project_config.json
+work/
+output_mod/
+*.rom
+*.snr
+*.txa
+*.elf
+*.nso
+.vscode/
+.idea/
