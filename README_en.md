@@ -1,6 +1,6 @@
 <div align="center">
 
-# D.C.4 ~Da Capo 4~ Shin Engine Tool (Switch)
+# D.C.4 \~Da Capo 4\~ Shin Engine Tool (Switch)
 
 [🇮🇩 Bahasa Indonesia](README.md) · [🇬🇧 English](README_en.md)
 
