@@ -412,9 +412,10 @@ class MainWindow(QMainWindow):
         io_form = QFormLayout()
         row_src = QHBoxLayout()
         self.txt_rom_src = QLineEdit()
+        self.txt_rom_src.setPlaceholderText("Klik '...' untuk memilih file patch.rom atau data.rom / Click '...' to select .rom")
         self.btn_rom_src_browse = QPushButton("...")
         self.btn_rom_src_browse.setFixedWidth(40)
-        self.btn_rom_src_browse.clicked.connect(lambda: self._browse_path(self.txt_rom_src, False))
+        self.btn_rom_src_browse.clicked.connect(self._browse_rom_source)
         row_src.addWidget(self.txt_rom_src)
         row_src.addWidget(self.btn_rom_src_browse)
         io_form.addRow("Source .rom:", row_src)
@@ -752,6 +753,8 @@ class MainWindow(QMainWindow):
 
     def _append_log(self, text: str) -> None:
         self.txt_log.append(text)
+        if hasattr(self, "txt_rom_log"):
+            self.txt_rom_log.append(text)
 
     # -------------------- Scenario Mode Actions --------------------
     def action_load_scenario_from_snr(self) -> None:
@@ -1099,6 +1102,12 @@ class MainWindow(QMainWindow):
         QMessageBox.information(self, tr(self.lang, "msg_done"), f"Built ExeFS:\n{out_nso}")
 
     # -------------------- patch.rom Manager Actions --------------------
+    def _browse_rom_source(self) -> None:
+        start_dir = self.txt_rom_src.text().strip() or self.cfg.workspace_root
+        fp, _ = QFileDialog.getOpenFileName(self, "Select .rom file", start_dir, "Shin ROM (*.rom);;All Files (*.*)")
+        if fp:
+            self.txt_rom_src.setText(fp)
+
     def _browse_rom_save(self) -> None:
         fp, _ = QFileDialog.getSaveFileName(self, "Save patch.rom", self.txt_rom_out.text(), "Shin ROM (*.rom)")
         if fp:
@@ -1123,22 +1132,42 @@ class MainWindow(QMainWindow):
             self.tbl_rom_ws.setItem(r, 2, it_w)
 
     def action_rom_extract(self) -> None:
-        src = Path(self.txt_rom_src.text().strip())
+        raw_src = self.txt_rom_src.text().strip()
+        if not raw_src:
+            QMessageBox.warning(
+                self,
+                tr(self.lang, "msg_error"),
+                "Pilih file .rom terlebih dahulu pada kolom 'Source .rom' (klik tombol '...')."
+                if self.lang == "id"
+                else "Please select a .rom file first in 'Source .rom' (click '...').",
+            )
+            return
+        src = Path(raw_src)
         ws = Path(self.txt_rom_ws.text().strip())
-        if not src.exists():
-            QMessageBox.warning(self, tr(self.lang, "msg_error"), f"ROM not found: {src}")
+        if not src.exists() or not src.is_file():
+            QMessageBox.warning(self, tr(self.lang, "msg_error"), f"File .rom tidak ditemukan / not found:\n{src}")
             return
 
         def job(log):
-            extract_rom_archive(Path(self.cfg.shin_tl_exe), src, ws, clean_first=True, log=lambda m: (log(m), self.txt_rom_log.append(m)))
+            extract_rom_archive(Path(self.cfg.shin_tl_exe), src, ws, clean_first=True, log=log)
             return str(ws)
 
-        self._run_bg(job, on_ok=lambda _: self._refresh_rom_workspace())
+        self._run_bg(job, on_ok=lambda p: (self._refresh_rom_workspace(), QMessageBox.information(self, tr(self.lang, "msg_done"), f"Extracted to:\n{p}")))
 
     def action_rom_info(self) -> None:
-        src = Path(self.txt_rom_src.text().strip())
-        if not src.exists():
-            QMessageBox.warning(self, tr(self.lang, "msg_error"), f"ROM not found: {src}")
+        raw_src = self.txt_rom_src.text().strip()
+        if not raw_src:
+            QMessageBox.warning(
+                self,
+                tr(self.lang, "msg_error"),
+                "Pilih file .rom terlebih dahulu pada kolom 'Source .rom'."
+                if self.lang == "id"
+                else "Please select a .rom file first in 'Source .rom'.",
+            )
+            return
+        src = Path(raw_src)
+        if not src.exists() or not src.is_file():
+            QMessageBox.warning(self, tr(self.lang, "msg_error"), f"File .rom tidak ditemukan / not found:\n{src}")
             return
         info = get_rom_info(Path(self.cfg.shin_tl_exe), src)
         self.txt_rom_log.append(info)
@@ -1205,7 +1234,7 @@ class MainWindow(QMainWindow):
                 ws,
                 out_rom,
                 rom_version="dc4",
-                log=lambda m: (log(m), self.txt_rom_log.append(m)),
+                log=log,
             )
             return str(out_rom)
 

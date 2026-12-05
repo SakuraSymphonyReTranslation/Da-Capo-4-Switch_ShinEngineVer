@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -9,8 +11,19 @@ from typing import Callable, List, Optional, Tuple
 
 LogFn = Callable[[str], None]
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[mK]")
 JUNK_NAMES = {"thumbs.db", "desktop.ini", ".ds_store"}
 JUNK_EXTS = {".tmp", ".bak", ".orig", ".csv", ".txt", ".py", ".bat"}
+
+
+def _clean_ansi(text: str) -> str:
+    return _ANSI_RE.sub("", text or "")
+
+
+def _no_color_env() -> dict:
+    env = os.environ.copy()
+    env["NO_COLOR"] = "1"
+    return env
 
 
 @dataclass
@@ -27,28 +40,32 @@ def extract_rom_archive(
     clean_first: bool = True,
     log: Optional[LogFn] = None,
 ) -> Path:
-    if not rom_path.exists():
-        raise FileNotFoundError(f"ROM not found: {rom_path}")
+    if not str(rom_path).strip() or not rom_path.exists() or not rom_path.is_file():
+        raise FileNotFoundError(f"Valid .rom file not found: {rom_path}")
     if clean_first and out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = [str(shin_tl_exe), "rom", "extract", str(rom_path), str(out_dir)]
     if log:
         log(f"> {' '.join(cmd)}")
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if proc.stdout and log:
-        log(proc.stdout.strip())
-    if proc.stderr and log:
-        log(proc.stderr.strip())
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=_no_color_env())
+    out = _clean_ansi(proc.stdout).strip()
+    err = _clean_ansi(proc.stderr).strip()
+    if out and log:
+        log(out)
+    if err and log:
+        log(err)
     if proc.returncode != 0:
-        raise RuntimeError(f"shin-tl rom extract failed ({proc.returncode}): {proc.stderr or proc.stdout}")
+        raise RuntimeError(f"shin-tl rom extract failed ({proc.returncode}): {err or out}")
     return out_dir
 
 
 def get_rom_info(shin_tl_exe: Path, rom_path: Path) -> str:
+    if not str(rom_path).strip() or not rom_path.exists() or not rom_path.is_file():
+        raise FileNotFoundError(f"Valid .rom file not found: {rom_path}")
     cmd = [str(shin_tl_exe), "rom", "info", str(rom_path)]
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    out = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=_no_color_env())
+    out = _clean_ansi((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else ""))
     if proc.returncode != 0:
         raise RuntimeError(f"shin-tl rom info failed ({proc.returncode}): {out}")
     return out.strip()
@@ -168,13 +185,15 @@ def pack_workspace_to_rom(
     ]
     if log:
         log(f"> {' '.join(cmd)}")
-    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if proc.stdout and log:
-        log(proc.stdout.strip())
-    if proc.stderr and log:
-        log(proc.stderr.strip())
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=_no_color_env())
+    out = _clean_ansi(proc.stdout).strip()
+    err = _clean_ansi(proc.stderr).strip()
+    if out and log:
+        log(out)
+    if err and log:
+        log(err)
     if proc.returncode != 0:
-        raise RuntimeError(f"shin-tl rom create failed ({proc.returncode}): {proc.stderr or proc.stdout}")
+        raise RuntimeError(f"shin-tl rom create failed ({proc.returncode}): {err or out}")
     info = get_rom_info(shin_tl_exe, out_rom)
     if log:
         log("=== Verified ROM Info ===")
